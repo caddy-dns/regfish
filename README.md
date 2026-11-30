@@ -46,3 +46,28 @@ tls {
 	}
 }
 ```
+
+`api_token` is accepted as an alias for `api_key`.
+
+## Record TTL
+
+Caddy sends no TTL for the challenge record unless you configure one, and regfish then applies its default of 86400 seconds (24 hours). The record is removed once the challenge has completed, so issuance works either way. To keep the lifetime of the challenge record short, set `dns_ttl` (regfish accepts 60 seconds or more):
+
+```
+tls {
+	dns regfish {
+		api_key {env.REGFISH_API_KEY}
+	}
+	dns_ttl 60s
+}
+```
+
+## Building
+
+Build Caddy with this module using [xcaddy](https://github.com/caddyserver/xcaddy):
+
+```
+xcaddy build --with github.com/caddy-dns/regfish
+```
+
+Go 1.26 or newer is required.
