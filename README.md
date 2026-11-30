@@ -20,7 +20,7 @@ To use this module for the ACME DNS challenge, [configure the ACME issuer in you
 		"dns": {
 			"provider": {
 				"name": "regfish",
-				"APIToken": "REGFISH_API_KEY"
+				"api_key": "REGFISH_API_KEY"
 			}
 		}
 	}
@@ -47,7 +47,7 @@ tls {
 }
 ```
 
-`api_token` is accepted as an alias for `api_key`.
+`api_token` is accepted as an alias for `api_key`, in the Caddyfile and in JSON.
 
 ## Record TTL
 
