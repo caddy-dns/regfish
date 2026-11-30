@@ -20,7 +20,7 @@ To use this module for the ACME DNS challenge, [configure the ACME issuer in you
 		"dns": {
 			"provider": {
 				"name": "regfish",
-				"api_key": "REGFISH_API_KEY"
+				"APIToken": "REGFISH_API_KEY"
 			}
 		}
 	}

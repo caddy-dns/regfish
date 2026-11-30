@@ -42,8 +42,7 @@ func (p *Provider) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
 		}
 		for nesting := d.Nesting(); d.NextBlock(nesting); {
 			switch d.Val() {
-			case "api_key":
-			case "api_token":
+			case "api_key", "api_token":
 				if p.Provider.APIToken != "" {
 					return d.Err("API token already set")
 				}
