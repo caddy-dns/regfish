@@ -2,6 +2,7 @@ package regfish
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -75,7 +76,7 @@ func TestUnmarshalCaddyfile(t *testing.T) {
 		{
 			name:    "unknown subdirective",
 			input:   "regfish {\n\tbogus value\n}",
-			wantErr: "unrecognized subdirective 'bogus'",
+			wantErr: "unrecognized subdirective; expected api_key",
 		},
 	}
 
@@ -176,4 +177,53 @@ func TestCaddyfileRoundTrip(t *testing.T) {
 	if got := module.(*Provider).Provider.APIToken; got != "secret" {
 		t.Fatalf("expected token %q, got %q", "secret", got)
 	}
+}
+
+// TestUnknownSubdirectiveDoesNotEchoTheValue covers a key written without
+// "api_key" in front of it: the error must not repeat it.
+func TestUnknownSubdirectiveDoesNotEchoTheValue(t *testing.T) {
+	p := &Provider{new(libregfish.Provider)}
+	err := p.UnmarshalCaddyfile(caddyfile.NewTestDispenser("regfish {\n\tsecret-key-value\n}"))
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if strings.Contains(err.Error(), "secret-key-value") {
+		t.Fatalf("the error repeats the value: %q", err.Error())
+	}
+}
+
+// TestProvisionRefusesAnEmptyKey covers the usual mistake: the placeholder
+// names an environment variable that is not set for the Caddy process.
+func TestProvisionRefusesAnEmptyKey(t *testing.T) {
+	const variable = "CADDY_DNS_REGFISH_TEST_KEY"
+
+	t.Run("unset variable", func(t *testing.T) {
+		os.Unsetenv(variable)
+		p := &Provider{&libregfish.Provider{APIToken: "{env." + variable + "}"}}
+		err := p.Provision(caddy.Context{})
+		if err == nil || !strings.Contains(err.Error(), "empty") {
+			t.Fatalf("expected an error about the empty key, got %v", err)
+		}
+	})
+
+	t.Run("no key at all", func(t *testing.T) {
+		module := Provider{}.CaddyModule().New()
+		if err := caddy.StrictUnmarshalJSON([]byte(`{}`), module); err != nil {
+			t.Fatalf("decoding: %v", err)
+		}
+		if err := module.(*Provider).Provision(caddy.Context{}); err == nil {
+			t.Fatal("expected an error")
+		}
+	})
+
+	t.Run("set variable", func(t *testing.T) {
+		t.Setenv(variable, "secret")
+		p := &Provider{&libregfish.Provider{APIToken: "{env." + variable + "}"}}
+		if err := p.Provision(caddy.Context{}); err != nil {
+			t.Fatalf("Provision: %v", err)
+		}
+		if p.Provider.APIToken != "secret" {
+			t.Fatalf("expected the resolved key, got %q", p.Provider.APIToken)
+		}
+	})
 }

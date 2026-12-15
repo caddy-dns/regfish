@@ -3,6 +3,7 @@ package regfish
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/caddyserver/caddy/v2"
 	"github.com/caddyserver/caddy/v2/caddyconfig/caddyfile"
@@ -25,8 +26,15 @@ func (Provider) CaddyModule() caddy.ModuleInfo {
 }
 
 // Provision sets up the module. Implements caddy.Provisioner.
+//
+// It resolves placeholders in the API key and refuses an empty key, so that a
+// missing environment variable stops `caddy validate` and `caddy run` instead
+// of surfacing hours later as a failed certificate issuance.
 func (p *Provider) Provision(ctx caddy.Context) error {
 	p.Provider.APIToken = caddy.NewReplacer().ReplaceAll(p.Provider.APIToken, "")
+	if strings.TrimSpace(p.Provider.APIToken) == "" {
+		return fmt.Errorf("regfish: the API key is empty; if it comes from a placeholder such as {env.REGFISH_API_KEY}, check that the variable is set for the Caddy process")
+	}
 	return nil
 }
 
@@ -90,7 +98,9 @@ func (p *Provider) UnmarshalCaddyfile(d *caddyfile.Dispenser) error {
 					return d.ArgErr()
 				}
 			default:
-				return d.Errf("unrecognized subdirective '%s'", d.Val())
+				// The value is not echoed: a key written without "api_key"
+				// in front of it would otherwise end up in the error message.
+				return d.Err("unrecognized subdirective; expected api_key")
 			}
 		}
 	}
